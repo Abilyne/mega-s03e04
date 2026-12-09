@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="build" content="fa38d1c0a71ceb17eb208d1e4d03d223dc2cca2d" />
+    <meta name="build" content="9ba3a3939425775fecf21b547e4acd60dc0b7b18" />
     <title>Incidents · sched-prod</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
@@ -14,6 +14,9 @@
       <p data-testid="loader" role="status">Loading incidents…</p>
       <p data-testid="empty" hidden>No incidents tonight.</p>
       <p id="refresh-error" role="status"></p>
+      <div class="updates" aria-live="polite">
+        <button data-testid="new-bar" type="button" hidden></button>
+      </div>
       <ul data-testid="incident-list" class="list"></ul>
       <template id="incident">
         <li data-testid="incident-row" class="row">
@@ -21,10 +24,10 @@
             <h2></h2><p class="service"></p></div>
           <time></time>
           <div class="action"><button data-testid="ack" type="button">Ack</button>
-            <span data-testid="acked" hidden>Acked</span><small role="status"></small></div>
+            <small role="status"></small></div>
         </li>
       </template>
-      <footer>Build <code data-testid="build-sha">fa38d1c0a71ceb17eb208d1e4d03d223dc2cca2d</code></footer>
+      <footer>Build <code data-testid="build-sha">9ba3a3939425775fecf21b547e4acd60dc0b7b18</code></footer>
     </main>
   </body>
 </html>

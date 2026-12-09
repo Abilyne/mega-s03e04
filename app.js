@@ -5,8 +5,10 @@ const template = document.querySelector('#incident');
 const loader = document.querySelector('[data-testid="loader"]');
 const empty = document.querySelector('[data-testid="empty"]');
 const refreshError = document.querySelector('#refresh-error');
-const rows = new Map();
-const acknowledged = new Set();
+const displayed = new Set();
+const newBar = document.querySelector('[data-testid="new-bar"]');
+const pending = new Map();
+let loaded = false;
 const locale = navigator.languages[0] || navigator.language;
 const region = new Intl.Locale(locale).maximize().region;
 const euRegions = new Set('AT BE BG HR CY CZ DE DK EE ES FI FR GR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' '));
@@ -22,8 +24,10 @@ function localTime(instant) {
 }
 
 function showAcked(row) {
-  row.querySelector('button').hidden = true;
-  row.querySelector('[data-testid="acked"]').hidden = false;
+  const mark = document.createElement('span');
+  mark.dataset.testid = 'acked';
+  mark.textContent = 'Acked';
+  row.querySelector('button').replaceWith(mark);
 }
 
 function makeRow(id) {
@@ -38,29 +42,23 @@ function makeRow(id) {
     button.disabled = true;
     try {
       await ack(id);
-      acknowledged.add(id);
       showAcked(row);
     } catch {
       status.textContent = 'Ack failed. Try again.';
       button.disabled = false;
     }
   });
-  if (acknowledged.has(id)) showAcked(row);
   return row;
 }
 
-function render(incidents) {
-  const current = new Set(incidents.map(incident => incident.id));
-  for (const [id, row] of rows) {
-    if (!current.has(id)) {
-      row.remove();
-      rows.delete(id);
-    }
-  }
+// The API returns a newest-first snapshot. Publish each row only once,
+// even if several polls repeat it before the operator opens the queue.
+function reveal(incidents) {
   const sorted = [...incidents].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt));
-  for (const [index, incident] of sorted.entries()) {
-    const row = rows.get(incident.id) || makeRow(incident.id);
-    rows.set(incident.id, row);
+  const batch = document.createDocumentFragment();
+  for (const incident of sorted) {
+    const row = makeRow(incident.id);
+    displayed.add(incident.id);
     row.querySelector('.sev').textContent = incident.severity;
     row.dataset.severity = incident.severity;
     row.querySelector('h2').textContent = incident.summary;
@@ -68,11 +66,33 @@ function render(incidents) {
     const time = row.querySelector('time');
     time.dateTime = incident.openedAt;
     time.textContent = localTime(new Date(incident.openedAt));
-    if (list.children[index] !== row) list.insertBefore(row, list.children[index] || null);
+    batch.append(row);
   }
-  empty.hidden = sorted.length > 0;
-  loader.remove();
+  list.prepend(batch);
+  empty.hidden = displayed.size > 0;
 }
+
+function receive(incidents) {
+  if (!loaded) {
+    reveal(incidents);
+    loader.remove();
+    loaded = true;
+    return;
+  }
+  for (const incident of incidents) {
+    if (!displayed.has(incident.id)) pending.set(incident.id, incident);
+  }
+  if (pending.size) {
+    newBar.textContent = `${pending.size} new`;
+    newBar.hidden = false;
+  }
+}
+
+newBar.addEventListener('click', () => {
+  reveal(pending.values());
+  pending.clear();
+  newBar.hidden = true;
+});
 
 let fetching = false;
 async function refresh() {
@@ -80,7 +100,7 @@ async function refresh() {
   fetching = true;
   try {
     const page = await fetchIncidents();
-    render(page.incidents);
+    receive(page.incidents);
     refreshError.textContent = '';
   } catch {
     refreshError.textContent = 'Could not load incidents. Retrying…';
