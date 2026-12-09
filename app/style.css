@@ -29,3 +29,7 @@ footer { margin-top: 14px; overflow-wrap: anywhere; }
   time { grid-column: 1; }
   .action { grid-column: 2; grid-row: 1 / 3; }
 }
+
+/* Reserve the bar's space so arrivals cannot move an Ack button under the pointer. */
+.updates { min-height: 40px; }
+.updates button { padding: 5px 14px; background: #def0eb; color: #174f47; font-weight: 600; }
